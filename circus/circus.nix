@@ -57,6 +57,10 @@ in {
         "github:ipetkov/crane"
       ];
 
+      # Only keep the latest successful build of each job; older outputs can be
+      # garbage-collected instead of piling up after nixpkgs updates.
+      gc.keep_successful_builds = 1;
+
       signing = {
         enabled = true;
         key_file = "/var/lib/secrets/circus-signing-key";
