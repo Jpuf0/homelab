@@ -14,8 +14,7 @@
         system = "x86_64-linux";
         modules = [
           circus.nixosModules.circus
-          ./circus/configuration.nix
-          ./circus/circus.nix
+          ./hosts/circus/configuration.nix
         ];
       };
     };
