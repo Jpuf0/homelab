@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "argus": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798579758,
+        "narHash": "sha256-O7rj+6Ref/KrbtQH8+Hxqvx1WUqrQ+/uW8L/ot2NT7k=",
+        "ref": "refs/heads/main",
+        "rev": "38af9ab5a6ba9e8e38c10da4953ad611eeaa784c",
+        "revCount": 3,
+        "type": "git",
+        "url": "ssh://git@github.com/Jpuf0/argus"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/Jpuf0/argus"
+      }
+    },
     "circus": {
       "inputs": {
         "crane": "crane",
@@ -34,6 +54,26 @@
         "type": "github"
       }
     },
+    "disko": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797949780,
+        "narHash": "sha256-XwF3dhY89Ztg4EbR8qpMmMKSh+DkQxdv7xvbB/QtM/w=",
+        "owner": "nix-community",
+        "repo": "disko",
+        "rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "disko",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796090349,
@@ -65,7 +105,9 @@
     },
     "root": {
       "inputs": {
+        "argus": "argus",
         "circus": "circus",
+        "disko": "disko",
         "nixpkgs": "nixpkgs_2"
       }
     }

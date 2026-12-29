@@ -2,11 +2,21 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     circus.url = "github:manic-systems/circus";
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    argus = {
+      url = "git+ssh://git@github.com/Jpuf0/argus";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {
     nixpkgs,
     circus,
+    disko,
+    argus,
     ...
   }: {
     nixosConfigurations = {
@@ -15,6 +25,14 @@
         modules = [
           circus.nixosModules.circus
           ./hosts/circus/configuration.nix
+        ];
+      };
+
+      brontes = nixpkgs.lib.nixosSystem {
+        modules = [
+          disko.nixosModules.disko
+          argus.nixosModules.default
+          ./hosts/brontes/configuration.nix
         ];
       };
     };
