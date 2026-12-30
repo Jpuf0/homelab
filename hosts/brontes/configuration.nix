@@ -8,6 +8,7 @@
     ./diagnostics.nix
     ./disk.nix
     ./llama.nix
+    ./metrics.nix
   ];
 
   nixpkgs.hostPlatform = "x86_64-linux";

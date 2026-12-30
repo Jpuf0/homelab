@@ -1,42 +1,37 @@
-# Qwen4 35B-A3B on llama-server, reachable over Tailscale only.
+# llama-server, reachable over Tailscale only. It lists every downloaded model and
+# loads the one you ask for, one at a time. `model` downloads and deletes them.
 {
   lib,
   pkgs,
   ...
 }: let
   port = 8080;
-  slots = 4; # chats kept on the GPUs at once
-  contextPerSlot = 131072;
   keyFile = "/var/lib/secrets/llama-api-key"; # generated on first boot
-in {
-  services.llama-cpp = {
-    enable = true;
-    package = pkgs.llama-cpp.override {cudaSupport = true;};
-    settings = {
-      host = "0.0.0.0"; # the firewall below only opens tailscale0
-      inherit port;
-      api-key-file = "%d/api-key";
 
-      hf-repo = "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL";
-      alias = "qwen4-35b-a3b";
-
-      # All layers on the GPUs, split by layer because the risers are x1.
-      n-gpu-layers = 999;
-      split-mode = "layer";
-      ctx-size = slots * contextPerSlot; # shared out evenly between the slots
-      parallel = slots;
+  presets = {
+    # Used for every model, unless its own section below says otherwise
+    "*" = {
+      split-mode = "layer"; # best for x1 risers
+      parallel = 1; # chats kept on the GPUs at once
+      # The context size is left out, so each model gets as much as fits.
 
       # RAM use, sized for 8GB. The defaults (8192 and 32) could take 16GB between them.
       cache-ram = 2048; # MiB, for chats that don't fit in a slot
-      ctx-checkpoints = 8; # rewind points per slot, about 63MB each
+      ctx-checkpoints = 8; # rewind points per slot, about 63MB each for Qwen4
 
-      metrics = true; # Prometheus numbers at /metrics (needs the API key)
+      dedup-cache-models = true; # don't list the models below twice
+    };
 
-      # `ctx save` puts chats here
-      slot-save-path = "/var/lib/llama-cpp/contexts/";
+    "qwen4-35b-a3b" = {
+      hf-repo = "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL";
+      load-on-startup = true;
 
-      # Qwen4's n-gram table (20GB+ here) is too big for one card and for the RAM,
-      # so read it from the SSD on demand.
+      n-gpu-layers = 999;
+      ctx-size = 4 * 131072; # shared out evenly between the slots
+      parallel = 4;
+
+      # Its n-gram table (20GB+) is too big for one card and for the RAM, so read it
+      # from the SSD on demand.
       load-mode = "mmap";
       lazy-mode = "on";
       override-tensor = "per_layer_token_embd=CPU";
@@ -45,6 +40,20 @@ in {
       top-p = 0.95;
       top-k = 20;
       min-p = 0.0;
+    };
+  };
+in {
+  services.llama-cpp = {
+    enable = true;
+    package = pkgs.llama-cpp.override {cudaSupport = true;};
+    settings = {
+      host = "0.0.0.0"; # the firewall below only opens tailscale0
+      inherit port;
+      api-key-file = "%d/api-key";
+      metrics = true;
+      models-max = 1; # loading another model unloads the current one
+      models-preset = pkgs.writeText "models.ini" (lib.generators.toINI {} presets);
+      slot-save-path = "/var/lib/llama-cpp/contexts/"; # `ctx save` puts chats here
     };
   };
 
@@ -74,13 +83,16 @@ in {
     '';
   };
 
-  # `ctx`: save chats to the SSD and load them back
-  environment.systemPackages = [
-    (pkgs.writeShellApplication {
-      name = "ctx";
-      runtimeInputs = with pkgs; [curl jq util-linux];
-      text = builtins.readFile ./ctx.sh;
-    })
+  environment.systemPackages = let
+    command = name:
+      pkgs.writeShellApplication {
+        inherit name;
+        runtimeInputs = with pkgs; [curl jq util-linux];
+        text = builtins.readFile (./. + "/${name}.sh");
+      };
+  in [
+    (command "ctx") # save chats to the SSD and load them back
+    (command "model") # download, load and delete models
   ];
 
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [port];
