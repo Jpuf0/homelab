@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798661184,
-        "narHash": "sha256-8RKYfa6Ghdr5iPDlhV4JZN/78hJb7Bqrc72N07L9Kgw=",
+        "lastModified": 1798663467,
+        "narHash": "sha256-pSQZzBa82+Da9PK4MluV8eOLr4npWuj4QzuBX+hbJbQ=",
         "ref": "refs/heads/main",
-        "rev": "d731eff40a41631312c5f6d721ce14e41f483cb4",
-        "revCount": 4,
+        "rev": "a77eb8cefc5e9fafec0e0757923d68e8afe793bd",
+        "revCount": 5,
         "type": "git",
         "url": "ssh://git@github.com/Jpuf0/argus"
       },

@@ -1,0 +1,21 @@
+# Sends the alerts from Prometheus to Discord.
+#
+# The webhook URL lives in /etc/prometheus/discord-webhook on the Prometheus machine.
+# Keep it out of this repo: it's public, and anyone with the URL can post.
+
+route:
+  receiver: discord
+  group_by: [alertname, instance]
+  group_wait: 30s # wait a moment, so related alerts arrive as one message
+  group_interval: 5m
+  repeat_interval: 12h # remind me if it's still broken
+
+receivers:
+  - name: discord
+    discord_configs:
+      - webhook_url_file: /etc/prometheus/discord-webhook
+        send_resolved: true # also say when it's fixed
+        title: '{{ if eq .Status "firing" }}🔴{{ else }}✅ Fixed:{{ end }} {{ .CommonLabels.alertname }}'
+        message: |-
+          {{ range .Alerts }}{{ .Annotations.summary }}
+          {{ end }}
