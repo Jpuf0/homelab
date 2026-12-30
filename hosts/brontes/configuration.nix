@@ -5,6 +5,7 @@
     ../../modules/caches.nix
     ../../modules/nvidia.nix
     ./dashboard.nix
+    ./diagnostics.nix
     ./disk.nix
     ./llama.nix
   ];
