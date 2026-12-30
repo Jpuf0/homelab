@@ -8,6 +8,24 @@
   port = 8080;
   keyFile = "/var/lib/secrets/llama-api-key"; # generated on first boot
 
+  # Settings for any 35B Qwen4
+  qwen4 = {
+    n-gpu-layers = 999;
+    ctx-size = 4 * 131072; # shared out evenly between the slots
+    parallel = 4;
+
+    # Its n-gram table (20GB+) is too big for one card and for the RAM, so read it
+    # from the SSD on demand.
+    load-mode = "mmap";
+    lazy-mode = "on";
+    override-tensor = "per_layer_token_embd=CPU";
+
+    temp = 1.0;
+    top-p = 0.95;
+    top-k = 20;
+    min-p = 0.0;
+  };
+
   presets = {
     # Used for every model, unless its own section below says otherwise
     "*" = {
@@ -22,25 +40,14 @@
       dedup-cache-models = true; # don't list the models below twice
     };
 
-    "qwen4-35b-a3b" = {
-      hf-repo = "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL";
-      load-on-startup = true;
+    "qwen4-35b-a3b" =
+      qwen4
+      // {
+        hf-repo = "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL";
+        load-on-startup = true;
+      };
 
-      n-gpu-layers = 999;
-      ctx-size = 4 * 131072; # shared out evenly between the slots
-      parallel = 4;
-
-      # Its n-gram table (20GB+) is too big for one card and for the RAM, so read it
-      # from the SSD on demand.
-      load-mode = "mmap";
-      lazy-mode = "on";
-      override-tensor = "per_layer_token_embd=CPU";
-
-      temp = 1.0;
-      top-p = 0.95;
-      top-k = 20;
-      min-p = 0.0;
-    };
+    "qwen4-uncensored" = qwen4 // {hf-repo = "HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced:Q6_K_P";};
   };
 in {
   services.llama-cpp = {

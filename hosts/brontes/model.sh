@@ -19,17 +19,21 @@ need_name() {
   fi
 }
 
+# How far along a download is, from llama-server's live event feed
+progress() {
+  { timeout 5 curl -sN "http://127.0.0.1:8080/models/sse" -H "Authorization: Bearer $key" || true; } |
+    sed -un 's/^data: //p' |
+    jq -rn --unbuffered --arg m "$1" 'first(inputs | select(.model == $m and .event == "download_progress"))
+      | .data.progress | (map(.done) | add) as $done | (map(.total) | add) as $total
+      | "\($done / 1e9 * 10 | round / 10) of \($total / 1e9 * 10 | round / 10)GB (\($done * 100 / $total | floor)%)"' 2>/dev/null || true
+}
+
 # Follow a download. Ctrl+C only stops watching, the download carries on.
 watch_download() {
   while true; do
-    now=$(api /models | jq -r --arg m "$1" 'first(.data[] | select(.id == $m) | .status) // {}')
-    case "$(jq -r '.value // "missing"' <<<"$now")" in
-      downloading)
-        jq -r '[.progress // {} | .[]] | (map(.done) | add // 0) as $done | (map(.total) | add // 0) as $total
-          | "\($done / 1e9 * 10 | round / 10) of \($total / 1e9 * 10 | round / 10)GB"' <<<"$now" | tr '\n' ' '
-        printf '     \r'
-        ;;
-      unloaded | loaded | loading) printf '\nDownloaded. Start it with: model load %s\n' "$1"; return ;;
+    case "$(status "$1")" in
+      downloading) printf '\r%s     ' "$(progress "$1")" ;;
+      unloaded | loaded | loading) printf '\nDownloaded.\n'; return ;;
       *) printf '\nThe download stopped. Run the same command again to carry on.\n' >&2; return 1 ;;
     esac
     sleep 2
@@ -44,8 +48,11 @@ case "${1:-}" in
     ;;
   get)
     need_name "${2:-}"
-    api /models -d "$(body "$2")" >/dev/null
-    sleep 2
+    if [ "$(status "$2")" != downloading ]; then
+      api /models -d "$(body "$2")" >/dev/null
+      sleep 2
+    fi
+    echo "You can press Ctrl+C, and it will carry on downloading."
     watch_download "$2"
     ;;
   load)

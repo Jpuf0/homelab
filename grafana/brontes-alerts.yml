@@ -1,0 +1,61 @@
+# Prometheus alerts for the GPU rig
+groups:
+  - name: brontes
+    rules:
+      - alert: BrontesDown
+        expr: up{instance="brontes:9100"} == 0
+        for: 5m
+        annotations:
+          summary: "brontes has been offline for 5 minutes"
+
+      - alert: BrontesRestarted
+        expr: changes(node_boot_time_seconds{instance="brontes:9100"}[10m]) > 0
+        annotations:
+          summary: "brontes restarted in the last 10 minutes"
+
+      - alert: BrontesGpuMissing
+        expr: rig_gpus_detected < 6
+        for: 1m
+        annotations:
+          summary: "brontes can only see {{ $value }} of its 6 GPUs"
+
+      - alert: BrontesGpuNotWorking
+        expr: >-
+          (count(nvidia_smi_temperature_gpu{instance="brontes:9835"}) or vector(0)) < 6
+          and on() up{instance="brontes:9835"} == 1
+        for: 1m
+        annotations:
+          summary: "The driver can only use {{ $value }} of the 6 GPUs in brontes"
+
+      - alert: BrontesGpuHot
+        expr: (nvidia_smi_temperature_gpu * on(uuid) group_left(index) nvidia_smi_gpu_info) > 80
+        for: 1m
+        annotations:
+          summary: "GPU {{ $labels.index }} in brontes is at {{ $value | printf \"%.0f\" }}C"
+
+      - alert: BrontesVoltage
+        expr: >-
+          abs(rig_volts{rail="12V"} / 12 - 1) > 0.05
+          or abs(rig_volts{rail="5V"} / 5 - 1) > 0.05
+          or abs(rig_volts{rail="3.3V"} / 3.3 - 1) > 0.05
+        annotations:
+          summary: "The {{ $labels.rail }} supply in brontes is more than 5% off. Consider shutting it down."
+
+      # 07:00.0 is left out until its bad riser is replaced, as it always has some.
+      - alert: BrontesGpuLinkErrors
+        expr: increase(rig_gpu_link_errors{bus!="07:00.0"}[10m]) > 5
+        annotations:
+          summary: "GPU {{ $labels.bus }} in brontes is getting connection errors"
+
+      - alert: BrontesDiskFull
+        expr: >-
+          node_filesystem_avail_bytes{instance="brontes:9100", mountpoint="/"}
+          / node_filesystem_size_bytes{instance="brontes:9100", mountpoint="/"} < 0.1
+        for: 10m
+        annotations:
+          summary: "Less than 10% of the SSD in brontes is free"
+
+      - alert: BrontesMetricsStuck
+        expr: time() - node_textfile_mtime_seconds{instance="brontes:9100"} > 180
+        annotations:
+          summary: "Voltages and GPU counts from brontes have stopped updating"
