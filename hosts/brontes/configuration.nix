@@ -1,4 +1,4 @@
-# GPU rig: 6x RTX 3080 10GB, Celeron G3930 (no AVX), 4GB RAM, Gigabyte B250-FinTech.
+# GPU rig: 6x RTX 3080 10GB, Celeron G3930 (no AVX), 8GB RAM, Gigabyte B250-FinTech.
 {...}: {
   imports = [
     ../../modules/common.nix

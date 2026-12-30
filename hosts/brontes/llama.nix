@@ -26,15 +26,16 @@ in {
       ctx-size = slots * contextPerSlot; # shared out evenly between the slots
       parallel = slots;
 
-      # By default llama-server would use up to 8GB of RAM for chats that don't fit
-      # in a slot, and another 8GB for rewind points (63MB each, 32 per slot). With
-      # 4GB of RAM that all ends up in swap. Raise these if the rig gets more RAM.
-      cache-ram = 0;
-      ctx-checkpoints = 4;
+      # RAM use, sized for 8GB. The defaults (8192 and 32) could take 16GB between them.
+      cache-ram = 2048; # MiB, for chats that don't fit in a slot
+      ctx-checkpoints = 8; # rewind points per slot, about 63MB each
+
+      metrics = true; # Prometheus numbers at /metrics (needs the API key)
+
       # `ctx save` puts chats here
       slot-save-path = "/var/lib/llama-cpp/contexts/";
 
-      # Qwen4's n-gram table (20GB+ here) is too big for one card and for 4GB of RAM,
+      # Qwen4's n-gram table (20GB+ here) is too big for one card and for the RAM,
       # so read it from the SSD on demand.
       load-mode = "mmap";
       lazy-mode = "on";
