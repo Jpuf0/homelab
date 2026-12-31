@@ -13,7 +13,7 @@
   qwen4 = {
     n-gpu-layers = 999;
     ctx-size = 4 * 131072; # shared out evenly between the slots
-    parallel = 2;
+    parallel = 4;
 
     # Its n-gram table (20GB+) is too big for one card and for the RAM, so read it
     # from the SSD on demand.
