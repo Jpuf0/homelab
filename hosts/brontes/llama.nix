@@ -1,6 +1,7 @@
 # llama-server, reachable over Tailscale only. It lists every downloaded model and
 # loads the one you ask for, one at a time. `model` downloads and deletes them.
 {
+  config,
   lib,
   pkgs,
   ...
@@ -100,6 +101,7 @@ in {
   in [
     (command "ctx") # save chats to the SSD and load them back
     (command "model") # download, load and delete models
+    (pkgs.callPackage ../../pkgs/bench {llama-cpp = config.services.llama-cpp.package;}) # speed tests
   ];
 
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [port];
