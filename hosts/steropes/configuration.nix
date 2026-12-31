@@ -11,6 +11,7 @@
     ../../modules/common.nix
     ../../modules/proxmox-lxc.nix
     ./firewall.nix
+    ./reader.nix
     ./search.nix
     ./shell.nix
     ./tidy.nix

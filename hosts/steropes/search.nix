@@ -1,5 +1,5 @@
 # SearXNG, a search engine that asks other search engines, and an MCP server that lets
-# models use it and read web pages. Only things on this machine can reach it.
+# models use it and read web pages. LibreChat on calliope uses the search engine too.
 {pkgs, ...}: let
   port = 8888;
   secretFile = "/var/lib/secrets/searxng.env";
@@ -10,7 +10,7 @@ in {
     environmentFile = secretFile;
     settings = {
       server = {
-        bind_address = "127.0.0.1";
+        bind_address = "0.0.0.0";
         inherit port;
         secret_key = "$SEARXNG_SECRET";
         limiter = false;
@@ -18,6 +18,8 @@ in {
       search.formats = ["html" "json"]; # models need json
     };
   };
+
+  networking.firewall.allowedTCPPorts = [port];
 
   # `web-tools` is what brontes runs over SSH
   environment.systemPackages = [

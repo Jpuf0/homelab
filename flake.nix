@@ -45,6 +45,10 @@
         specialArgs = {inherit nix-index-database;};
         modules = [./hosts/steropes/configuration.nix];
       };
+
+      calliope = nixpkgs.lib.nixosSystem {
+        modules = [./hosts/calliope/configuration.nix];
+      };
     };
   };
 }
