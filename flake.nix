@@ -35,6 +35,10 @@
           ./hosts/brontes/configuration.nix
         ];
       };
+
+      steropes = nixpkgs.lib.nixosSystem {
+        modules = [./hosts/steropes/configuration.nix];
+      };
     };
   };
 }

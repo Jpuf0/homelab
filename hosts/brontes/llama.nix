@@ -73,7 +73,7 @@ in {
     # API key can read the prompts of active chats through /slots.
     environment.LLAMA_SERVER_SLOTS_DEBUG = "1";
     serviceConfig = {
-      LoadCredential = "api-key:${keyFile}";
+      LoadCredential = ["api-key:${keyFile}"];
       StateDirectory = lib.mkForce ["llama-cpp" "llama-cpp/contexts"];
     };
   };
