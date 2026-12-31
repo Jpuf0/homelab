@@ -4,6 +4,7 @@
     ../../modules/common.nix
     ../../modules/caches.nix
     ../../modules/nvidia.nix
+    ./cerberus.nix
     ./dashboard.nix
     ./diagnostics.nix
     ./disk.nix

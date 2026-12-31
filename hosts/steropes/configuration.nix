@@ -3,16 +3,17 @@
 # Assume a web page could talk a model into doing something nasty here. So it can reach
 # the internet but not the rest of the network (see firewall.nix), it isn't on Tailscale,
 # and there's nothing on it worth taking. If it ever gets messed up, delete /home/agent.
-{
-  lib,
-  pkgs,
-  ...
-}: {
+#
+# Only the basics are installed. The models get anything else for a single command with
+# `nix shell`, and tidy.nix clears up after them.
+{lib, ...}: {
   imports = [
     ../../modules/common.nix
     ../../modules/proxmox-lxc.nix
     ./firewall.nix
     ./search.nix
+    ./shell.nix
+    ./tidy.nix
   ];
 
   networking.hostName = "steropes";
@@ -26,28 +27,14 @@
       "restrict ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILpO8fepT4XlA9eurKOL3pmBlHQ5RFHtmqJAwyFOUGBp llama@brontes"
     ];
   };
+  services.openssh.authorizedKeysInHomedir = false; # so a model can't let anyone else in
   security.sudo.enable = false;
-  nix.settings.allowed-users = ["root"];
 
   # Stop a runaway program from taking the container down with it
   systemd.slices."user-".sliceConfig = {
     MemoryMax = "75%";
     TasksMax = 500;
   };
-
-  # Things for the models to use
-  environment.systemPackages = with pkgs; [
-    curl
-    fd
-    file
-    gcc
-    git
-    jq
-    nodejs
-    ripgrep
-    unzip
-    (python3.withPackages (python: with python; [beautifulsoup4 matplotlib numpy pandas requests sympy]))
-  ];
 
   system.stateVersion = "27.05";
 }

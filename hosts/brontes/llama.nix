@@ -1,4 +1,4 @@
-# llama-server, reachable over Tailscale only. It lists every downloaded model and
+# llama-server, reachable over Tailscale only (through cerberus.nix). It lists every downloaded model and
 # loads the one you ask for, one at a time. `model` downloads and deletes them.
 {
   config,
@@ -55,7 +55,7 @@ in {
     enable = true;
     package = pkgs.llama-cpp.override {cudaSupport = true;};
     settings = {
-      host = "0.0.0.0"; # the firewall below only opens tailscale0
+      host = "127.0.0.1"; # everyone else goes through cerberus.nix
       inherit port;
       api-key-file = "%d/api-key";
       metrics = true;
@@ -103,6 +103,4 @@ in {
     (command "model") # download, load and delete models
     (pkgs.callPackage ../../pkgs/bench {llama-cpp = config.services.llama-cpp.package;}) # speed tests
   ];
-
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [port];
 }

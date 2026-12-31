@@ -1,0 +1,17 @@
+[package]
+name = "cerberus"
+version = "0.1.0"
+edition = "2024"
+description = "Checks a model's tool calls before they run"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] } # the web server
+chrono = { version = "0.4", default-features = false, features = ["clock"] } # telling the guard the date
+flate2 = "1" # unzipping the chat page, to add our script
+futures-util = { version = "0.3", default-features = false } # reading replies as they stream past
+reqwest = { version = "0.12", default-features = false, features = ["stream"] } # talking to llama-server
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync"] }
+
+[profile.release]
+strip = true

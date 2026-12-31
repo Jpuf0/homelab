@@ -6,6 +6,10 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database"; # which package has which command
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     argus = {
       url = "git+ssh://git@github.com/Jpuf0/argus";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -17,6 +21,7 @@
     circus,
     disko,
     argus,
+    nix-index-database,
     ...
   }: {
     nixosConfigurations = {
@@ -37,6 +42,7 @@
       };
 
       steropes = nixpkgs.lib.nixosSystem {
+        specialArgs = {inherit nix-index-database;};
         modules = [./hosts/steropes/configuration.nix];
       };
     };
