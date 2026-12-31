@@ -74,7 +74,7 @@ in {
     environment.LLAMA_SERVER_SLOTS_DEBUG = "1";
     serviceConfig = {
       LoadCredential = ["api-key:${keyFile}"];
-      StateDirectory = lib.mkForce ["llama-cpp" "llama-cpp/contexts"];
+      StateDirectory = lib.mkForce ["llama-cpp" "llama-cpp/contexts" "llama-cpp/memory"];
     };
   };
 

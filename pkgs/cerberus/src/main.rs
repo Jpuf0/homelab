@@ -6,6 +6,7 @@
 //! - `main.rs`     passes requests along, and stops tool calls for a check
 //! - `chats.rs`    remembers what each chat is about, by watching it go past
 //! - `guard.rs`    decides: quick rules first, then it asks the model
+//! - `memory.rs`   shows a model what it remembers when a chat starts
 //! - `questions.rs` asks you about a tool call, and remembers what it asked
 //! - `prompt.js`   the box you see on the page when it asks
 //! - `examples.rs` good and bad tool calls, to test the guard with (`cerberus --test`)
@@ -19,6 +20,7 @@
 mod chats;
 mod examples;
 mod guard;
+mod memory;
 mod questions;
 
 use std::{env, io::Read, sync::Arc};
@@ -37,6 +39,7 @@ use tokio::sync::mpsc;
 
 use chats::{Chat, Chats, ReplyReader};
 use guard::{Decision, Guard, Verdict};
+use memory::Memory;
 use questions::Questions;
 
 /// Tool calls bigger than this are refused, since they're too long to check properly.
@@ -52,6 +55,7 @@ struct Cerberus {
     upstream: String,
     guard: Guard,
     chats: Chats,
+    memory: Memory,
     questions: Questions,
     shell_note: String,
 }
@@ -70,7 +74,8 @@ async fn main() {
     let shell_note = setting("CERBERUS_SHELL_NOTE", "");
     let chats = Chats::default();
     let questions = Questions::default();
-    let cerberus = Cerberus { client, upstream, guard, chats, questions, shell_note };
+    let memory = Memory::default();
+    let cerberus = Cerberus { client, upstream, guard, chats, memory, questions, shell_note };
     let cerberus = Arc::new(cerberus);
     let app = Router::new().fallback(handle).with_state(cerberus);
     let address = setting("CERBERUS_LISTEN", "127.0.0.1:8090");
@@ -186,14 +191,24 @@ impl Cerberus {
     }
 
     /// Pass a chat on, making a note of what the user said and which tools the model uses.
+    /// This is also where the model gets shown its memories.
     async fn watch_chat(&self, request: Request) -> Response {
         let (mut parts, body) = request.into_parts();
         let Ok(body) = to_bytes(body, MAX_CHAT).await else {
             return refuse(StatusCode::PAYLOAD_TOO_LARGE, "This chat is too big.");
         };
         parts.headers.remove(header::ACCEPT_ENCODING); // it has to be readable
-        let request: Value = serde_json::from_slice(&body).unwrap_or_default();
+        let mut request: Value = serde_json::from_slice(&body).unwrap_or_default();
         let chat = Chat::new(&request, chat_id(&parts.headers));
+        let (client, upstream) = (&self.client, &self.upstream);
+        let changed =
+            self.memory.add_to(&mut request, &chat, client, upstream, &parts.headers).await;
+        let body = if changed {
+            parts.headers.remove(header::CONTENT_LENGTH); // it's longer now
+            request.to_string().into()
+        } else {
+            body
+        };
         self.pass_on(&parts, body.into(), Some(self.chats.reader(chat))).await
     }
 

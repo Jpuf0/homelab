@@ -9,6 +9,7 @@
     ./diagnostics.nix
     ./disk.nix
     ./llama.nix
+    ./memory.nix
     ./metrics.nix
     ./tools.nix
   ];

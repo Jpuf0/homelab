@@ -15,6 +15,9 @@ the chat page can't show the box, so there the model asks you in the chat instea
 It will get some wrong, so the sandbox still matters. It can't see tools that run in your
 browser, or anything that talks to llama-server from the rig itself.
 
+It also shows the model its memories at the start of each chat (see `src/memory.rs`), and checks
+anything it wants to add or remove, so a web page can't plant fake ones.
+
 ## Using it
 
 ```sh

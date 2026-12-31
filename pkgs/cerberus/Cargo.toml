@@ -10,7 +10,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] } # t
 flate2 = "1" # unzipping the chat page, to add our script
 futures-util = { version = "0.3", default-features = false } # reading replies as they stream past
 reqwest = { version = "0.12", default-features = false, features = ["stream"] } # talking to llama-server
-serde_json = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync"] }
 
 [profile.release]
